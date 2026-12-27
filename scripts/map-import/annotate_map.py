@@ -5,10 +5,12 @@ Usage:
   python annotate_map.py skywars <scan.json> <converted world dir> <out template dir> "<Map Name>"
 
 Landmarks come from scan_map.py. Heuristics (Hypixel layouts):
-- Bed Wars: one team per bed; team colours assigned clockwise from north in Hypixel order. The team chest + ender
-  chest flank the spawn at the back of the island; the forge is just behind them. Shop/upgrades NPCs go in the
-  remake's barrier-capped villager pens when it has them (shop right, upgrades left, facing mid), else symmetric
-  either side of the spawn along the island's own (bed) axis; see npc_spots. Generator markers are isolated diamond/emerald blocks (decorative clusters are ignored).
+- Bed Wars: one team per bed; team colours are inferred from the dominant team-coloured wool around each island's
+  spawn (Hypixel maps do not all start with red at north), falling back to clockwise-from-north Hypixel order when
+  the wool is monochrome/ambiguous. The team chest + ender chest flank the spawn at the back of the island; the
+  forge is just behind them. Shop/upgrades NPCs go in the remake's barrier-capped villager pens when it has them
+  (shop right, upgrades left, facing mid), else symmetric either side of the spawn along the island's own (bed)
+  axis; see npc_spots. Generator markers are isolated diamond/emerald blocks (decorative clusters are ignored).
 - SkyWars: islands are connected footprints holding chests; the one nearest the centre is mid; the cage goes above
   the island's highest column, offset toward the map centre.
 A glass waiting lobby is built high above the map centre (Hypixel style) and stored as waiting.lobby.
@@ -22,6 +24,14 @@ import sys
 from collections import deque
 
 TEAM_ORDER = ["red", "blue", "green", "yellow", "aqua", "white", "pink", "gray"]
+# Wool dye name -> Bed Wars team colour. Hypixel's Aqua uses cyan wool; accept light_blue as well.
+WOOL_TEAM_COLORS = {
+    "white": "white", "orange": None, "magenta": None, "light_blue": "aqua", "yellow": "yellow",
+    "lime": "green", "pink": "pink", "gray": "gray", "silver": None, "cyan": "aqua",
+    "purple": None, "blue": "blue", "brown": None, "green": "green", "red": "red", "black": None,
+}
+LEGACY_WOOL_COLORS = ["white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
+                      "silver", "cyan", "purple", "blue", "brown", "green", "red", "black"]
 
 
 class Blocks:
@@ -44,6 +54,31 @@ class Blocks:
             except Exception:
                 self.cache[k] = "air"
         return self.cache[k]
+
+    def wool_color(self, x, y, z):
+        """Dye colour name of a wool block, or None (supports modern *_wool names and legacy wool data)."""
+        base = str(self.name(x, y, z)).split(":")[-1]
+        if base.endswith("_wool"):
+            return base[:-5]
+        if base != "wool":
+            return None
+        try:
+            props = self.level.get_block(x, y, z, self.dim).properties or {}
+        except Exception:
+            return None
+        for key in ("color", "colour"):
+            if key in props:
+                v = str(props[key]).strip('"').lower()
+                if v.isdigit():
+                    return LEGACY_WOOL_COLORS[int(v) & 15]
+                return v
+        for key in ("data", "damage"):
+            if key in props:
+                try:
+                    return LEGACY_WOOL_COLORS[int(str(props[key]).strip('"')) & 15]
+                except Exception:
+                    pass
+        return None
 
     def bottom_slab(self, x, y, z):
         """A lower-half slab (forge pits are floored with them)."""
@@ -317,6 +352,57 @@ def mid_spot(cx, cz, y0, r=20):
     return best[1] if best else (ix + 0.5, y0, iz + 0.5)
 
 
+def infer_bedwars_colors(spawns, radius=16, min_votes=8):
+    """Team colour per spawn from the dominant team-coloured wool in a cube of +/-radius blocks.
+    Returns None when any spawn has no clear, unique winner or two spawns claim the same colour, so the
+    caller can fall back to the conventional clockwise-from-north order (e.g. monochrome remakes)."""
+    colors = []
+    for sx, sy, sz in spawns:
+        ix, iy, iz = int(math.floor(sx)), int(math.floor(sy)), int(math.floor(sz))
+        counts = {}
+        for x in range(ix - radius, ix + radius + 1):
+            for z in range(iz - radius, iz + radius + 1):
+                for y in range(iy - radius, iy + radius + 1):
+                    team = WOOL_TEAM_COLORS.get(B.wool_color(x, y, z))
+                    if team:
+                        counts[team] = counts.get(team, 0) + 1
+        if not counts:
+            return None
+        best = max(counts.values())
+        winners = [c for c, v in counts.items() if v == best]
+        if len(winners) != 1 or best < min_votes:
+            return None
+        colors.append(winners[0])
+    if len(set(colors)) != len(colors):
+        return None
+    return colors
+
+
+def bed_team_spawn(t, teams, cx, cz, chests, enders):
+    """Derived spawn, midpoint and island axes for one bed team (used before choosing its colour)."""
+    h, f = t["head"], t["foot"]
+    bed_y = f["y"]
+    ox, oz = f["x"] - cx, f["z"] - cz
+    ol = math.hypot(ox, oz) or 1.0
+    ox, oz = ox / ol, oz / ol
+    near = lambda b: math.hypot(b["x"] - f["x"], b["z"] - f["z"])
+    tc = min(chests, key=near) if chests else None
+    ec = min(enders, key=near) if enders else None
+    if tc and ec and near(tc) < 30 and near(ec) < 30:
+        mx, mz, floor = (tc["x"] + ec["x"]) / 2.0 + 0.5, (tc["z"] + ec["z"]) / 2.0 + 0.5, tc["y"]
+    else:  # no chests: assume spawn ~10 blocks behind the bed
+        mx, mz, floor = f["x"] + 0.5 + ox * 10, f["z"] + 0.5 + oz * 10, bed_y
+    spawn = (math.floor(mx - ox * 1.0) + 0.5, floor, math.floor(mz - oz * 1.0) + 0.5)
+    # the bed lies on the island centreline: snap the spawn onto it when the chest midpoint rounding put it one
+    # block off (chests at -4/+3 vs -3/+4 on rotated islands floor to different blocks)
+    (afx, afz), _ = island_frame(f, h, (cx, cz))
+    if abs(afz) > 0.99 and abs(spawn[0] - (f["x"] + 0.5)) <= 1:
+        spawn = (f["x"] + 0.5, spawn[1], spawn[2])
+    elif abs(afx) > 0.99 and abs(spawn[2] - (f["z"] + 0.5)) <= 1:
+        spawn = (spawn[0], spawn[1], f["z"] + 0.5)
+    return spawn, mx, mz, floor, afx, afz
+
+
 def bedwars(scan, world, out, name):
     global B
     L, top = load(scan)
@@ -338,31 +424,13 @@ def bedwars(scan, world, out, name):
     enders = L.get("ender_chest", [])
     points = {}
     max_y = 0
-    for i, t in enumerate(teams):
-        color = TEAM_ORDER[i]
+    derived = [bed_team_spawn(t, teams, cx, cz, chests, enders) for t in teams]
+    colors = infer_bedwars_colors([d[0] for d in derived]) or TEAM_ORDER[:n]
+    for t, color, (spawn, mx, mz, floor, afx, afz) in zip(teams, colors, derived):
         h, f = t["head"], t["foot"]
         bed_y = f["y"]
         max_y = max(max_y, bed_y)
         points[f"team.{color}.bed"] = [pt(f["x"], f["y"], f["z"]), pt(h["x"], h["y"], h["z"])]
-        # outward unit vector (from centre through the bed)
-        ox, oz = f["x"] - cx, f["z"] - cz
-        ol = math.hypot(ox, oz) or 1.0
-        ox, oz = ox / ol, oz / ol
-        near = lambda b: math.hypot(b["x"] - f["x"], b["z"] - f["z"])
-        tc = min(chests, key=near) if chests else None
-        ec = min(enders, key=near) if enders else None
-        if tc and ec and near(tc) < 30 and near(ec) < 30:
-            mx, mz, floor = (tc["x"] + ec["x"]) / 2.0 + 0.5, (tc["z"] + ec["z"]) / 2.0 + 0.5, tc["y"]
-        else:  # no chests: assume spawn ~10 blocks behind the bed
-            mx, mz, floor = f["x"] + 0.5 + ox * 10, f["z"] + 0.5 + oz * 10, bed_y
-        spawn = (math.floor(mx - ox * 1.0) + 0.5, floor, math.floor(mz - oz * 1.0) + 0.5)
-        # the bed lies on the island centreline: snap the spawn onto it when the chest midpoint rounding put it one
-        # block off (chests at -4/+3 vs -3/+4 on rotated islands floor to different blocks)
-        (afx, afz), _ = island_frame(f, h, (cx, cz))
-        if abs(afz) > 0.99 and abs(spawn[0] - (f["x"] + 0.5)) <= 1:
-            spawn = (f["x"] + 0.5, spawn[1], spawn[2])
-        elif abs(afx) > 0.99 and abs(spawn[2] - (f["z"] + 0.5)) <= 1:
-            spawn = (spawn[0], spawn[1], f["z"] + 0.5)
         gen = forge_spot(f, h, spawn, (cx, cz))
         if gen is None:  # no slab pit: the forge is straight behind the chests along the island axis
             gx, gz = walk_to_edge(top, mx, mz, -afx, -afz, floor - 1, limit=6)

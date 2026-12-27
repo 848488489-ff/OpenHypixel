@@ -10,7 +10,7 @@ public enum TeamColor {
     BLUE("Blue", ChatColor.BLUE, DyeColor.BLUE, Color.fromRGB(0x3C44AA)),
     GREEN("Green", ChatColor.GREEN, DyeColor.LIME, Color.fromRGB(0x80C71F)),
     YELLOW("Yellow", ChatColor.YELLOW, DyeColor.YELLOW, Color.fromRGB(0xFED83D)),
-    AQUA("Aqua", ChatColor.AQUA, DyeColor.LIGHT_BLUE, Color.fromRGB(0x3AB3DA)),
+    AQUA("Aqua", ChatColor.AQUA, DyeColor.CYAN, Color.fromRGB(0x00AAAA)),
     WHITE("White", ChatColor.WHITE, DyeColor.WHITE, Color.fromRGB(0xF9FFFE)),
     PINK("Pink", ChatColor.LIGHT_PURPLE, DyeColor.PINK, Color.fromRGB(0xF38BAA)),
     GRAY("Gray", ChatColor.DARK_GRAY, DyeColor.GRAY, Color.fromRGB(0x474F52));
