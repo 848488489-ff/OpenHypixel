@@ -27,6 +27,8 @@ world files under maps/ (designed by Hypixel's build team, shared by the people
 credited in README.md), Hypixel's names, trademarks, map and game designs,
 Minecraft/Mojang code or assets, or the Spigot server.
 
-This is the license of the upstream project https://github.com/discursion/hypixel2020,
-kept verbatim so the MIT attribution requirement is met by this fork. The fork
-itself is additionally released under The Unlicense (see LICENSE).
+This repository also contains code ported from https://github.com/FSOracle/ProjectLegacy
+(MIT License, Copyright (c) 2026 discursion), which itself is a fork of
+https://github.com/discursion/hypixel2020. The MIT text above is the upstream license,
+kept verbatim so the attribution requirement is met by this fork. The fork's own new
+code is additionally released under The Unlicense (see LICENSE).

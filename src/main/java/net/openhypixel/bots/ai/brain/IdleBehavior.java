@@ -111,7 +111,7 @@ public final class IdleBehavior {
         } else {
             mode = Mode.PAUSE;
             until = ctx.tick + AIMath.range(ctx.rng, 30, 220);
-            if (ctx.rng.nextDouble() < 0.08) ctx.chat.lobbyIdle();
+            if (ctx.rng.nextDouble() < 0.25) ctx.chat.lobbyIdle();
         }
     }
 

@@ -6,7 +6,7 @@
 # Branding
 # Displayed server name and the addresses shown in the tab list, scoreboards, store GUI and ban screen.
 # Defaults keep the classic Hypixel look (www.hypixel.net, with the www. prefix). Change them freely, e.g.:
-#   server-name: "Hypixel.Today"
+#   server-name: "MyServer"
 #   server-address: "www.fakehypixel.net"
 #   store-address: "store.fakehypixel.net"
 # Tab templates support {SERVER}, {ADDRESS}, {STORE} and {server}, {address}, {store}.
@@ -39,14 +39,18 @@ core:
   lobby-number: 3
   lobby-count: 12
 
-  # Idle bots spawned in each lobby (main, Bed Wars, SkyWars) on enable. The bots-ai module gives them brains.
+  # Idle bots spawned in each lobby (main, Bed Wars, SkyWars, Duels) on enable. The bots-ai module gives them brains.
   # 0 = no lobby bots. Also controlled by bots.enabled and bots.only-during-game below.
   lobby-bots: 15
 
-  # Fake tab entries padded into each lobby's tab list so the server looks busy without spawning entities.
-  # Real bots are only loaded when a game starts. > 0 turns lobby-bots off (fake entries replace them).
-  # 0 = off (use real lobby bots).
-  lobby-fake-tab: 70
+  # Fake tab entries padded into each lobby's tab list without spawning entities. 0 = off.
+  # Real lobby bots (lobby-bots above) are used whenever lobby-bots > 0; fake entries only apply when lobby-bots is 0.
+  lobby-fake-tab: 0
+
+  # Game types this server does NOT provide. Hidden from the lobby game menus and rejected by /play and queue.
+  # Each entry is a game type id (case-insensitive), e.g. DUELS_PARKOUR or SKYWARS_SOLO_INSANE.
+  # Leave empty to show every mode the plugin ships. See GameType ids in the source (api/game/GameType.java).
+  hidden-games: []
 
   # Lobby leaderboard shown as invisible armour stands (holographic names) next to the lobby spawn.
   #   enabled: true          off to hide the board

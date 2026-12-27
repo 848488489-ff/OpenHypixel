@@ -315,6 +315,8 @@ public final class SkywarsGame implements SkywarsView {
         if (!shutDown) {
             updateBoards();
             if (state == GameState.PLAYING) checkWin();
+            // A match with nobody left has no reason to keep its world and ticker alive: release it now.
+            if (players.isEmpty()) shutdown();
         }
     }
 
@@ -842,21 +844,30 @@ public final class SkywarsGame implements SkywarsView {
     }
 
     /**
-     * Bring p's visibility to every online player into the correct state:
-     * - a spectator is hidden from everyone but can see everyone (incl. other worlds, harmless there);
+     * Bring p's visibility to every player in this match into the correct state:
+     * - a spectator is invisible to the match but can see everyone in the match;
      * - an alive player is visible to everyone (undoes any hide left over from an earlier spectator state).
+     * Spectator entity hiding uses the INVISIBILITY effect instead of per-viewer hidePlayer: in 1.8 hidePlayer
+     * destroys the entity but showPlayer never re-sends the spawn packet, so a player who went spectator and
+     * then rejoined alive stayed invisible and unhittable in-world while server-side bots (whose attacks are
+     * inbound packets) kept fighting them. Removing the effect when the player is alive again re-renders the
+     * entity reliably. Spectators stay listed in the tab, like Hypixel.
      */
     private void applyVisibility(Player p) {
         boolean spectator = !alive.contains(p.getUniqueId());
-        for (Player q : Bukkit.getOnlinePlayers()) {
+        for (Player q : players()) {
             if (q.equals(p)) continue;
             if (spectator) {
-                q.hidePlayer(p);
-                p.showPlayer(q);
+                p.showPlayer(q); // spectator sees everyone
             } else {
-                q.showPlayer(p);
+                q.showPlayer(p); // alive player is visible to everyone
                 p.showPlayer(q);
             }
+        }
+        if (spectator) {
+            p.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, Integer.MAX_VALUE, 0, true, false), true);
+        } else {
+            p.removePotionEffect(PotionEffectType.INVISIBILITY);
         }
     }
 

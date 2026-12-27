@@ -575,6 +575,8 @@ public final class BedwarsGame implements BedwarsView {
         cleanupPlayer(p);
         if (state == GameState.WAITING || state == GameState.STARTING) updateWaitingBoards();
         else if (state == GameState.PLAYING) checkWin();
+        // A match with nobody left has no reason to keep its world alive: release it now.
+        if (!tornDown && players.isEmpty()) shutdown();
     }
 
     /** Undo everything this game did to a player that is leaving. */

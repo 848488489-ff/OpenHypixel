@@ -104,7 +104,7 @@ public final class Chatter {
         maybe(won ? 0.75 : 0.55, won ? END_WIN : END_LOSE, AIMath.range(ctx.rng, 5, 40));
     }
 
-    public void lobbyIdle() { maybe(0.008, LOBBY, 0); }
+    public void lobbyIdle() { maybe(0.05, LOBBY, 0); }
 
     public void callout(String text, double chance) {
         if (ctx.rng.nextDouble() < chance * (0.12 + 0.5 * chatty())) say(text, 0);

@@ -183,6 +183,7 @@ public final class LobbyMenus {
     }
 
     private void mode(Menu m, int slot, final GameType type, ItemBuilder b, String name, String sub, String desc) {
+        if (core.config.isHidden(type)) return; // not provided on this server: keep the menu slot empty
         b.name(ChatColor.GREEN + name).lore(ChatColor.DARK_GRAY + sub, "").wrap(ChatColor.GRAY.toString(), desc);
         b.lore("", ChatColor.YELLOW + "Click to play!", ChatColor.GRAY + HypixelFormat.commas(core.counts.count(type)) + " currently playing!");
         m.set(slot, b.hideAll().build(), new Menu.Click() {

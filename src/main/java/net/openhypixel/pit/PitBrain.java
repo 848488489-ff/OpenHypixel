@@ -36,6 +36,7 @@ final class PitBrain implements BotBrain {
         if (ctx == null || b.isRemoved()) return;
         ctx.tick++;
         ctx.motor.beginTick();
+        ctx.chat.tick(); // flush queued chat (this brain is not a BaseBrain, so the global tick hook does not run)
         Location pos = ctx.pos();
         boolean alive = ctx.player.isOnline() && !ctx.player.isDead() && ctx.player.getHealth() > 0;
         if (!alive) {

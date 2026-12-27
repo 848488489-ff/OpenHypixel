@@ -1,4 +1,4 @@
-# OpenHypixel 1.1.3
+# OpenHypixel
 
 **English** | [简体中文](README_zh.md)
 
@@ -294,7 +294,7 @@ To rebrand the server, for example:
 
 ```yaml
 branding:
-  server-name: "Hypixel.Today"
+  server-name: "MyServer"
   server-address: "www.fakehypixel.net"
   store-address: "store.fakehypixel.net"
 ```

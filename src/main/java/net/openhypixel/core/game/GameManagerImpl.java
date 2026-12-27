@@ -259,6 +259,10 @@ public final class GameManagerImpl implements GameManager, Listener {
     @Override
     public Game queue(Player player, GameType type) {
         if (player == null || type == null || !player.isOnline()) return null;
+        if (config.isHidden(type)) {
+            if (!CoreUtil.isBot(player)) player.sendMessage(ChatColor.RED + "That game is not available on this server!");
+            return null;
+        }
         Game current = gameOf(player);
         if (current != null) {
             if (current.type() == type && joinable(current)) return current;

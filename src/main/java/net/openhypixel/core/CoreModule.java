@@ -75,8 +75,10 @@ public final class CoreModule implements Module {
         knockback.load(plugin.getConfig().getConfigurationSection("core.knockback"));
         register(plugin, knockback);
 
-        // per-world tab list isolation + red "*" marker for real players; lobby tab is padded with fake entries
-        tabList = new net.openhypixel.core.scoreboard.TabListService(plugin, config.realPlayerPrefix, config.lobbyFakeTab);
+        // per-world tab list isolation + red "*" marker for real players; the lobby tab is padded with fake
+        // entries only when real lobby bots are not running (lobby-bots: 0), so the tab count is honest
+        int fakeTab = config.lobbyBots > 0 ? 0 : config.lobbyFakeTab;
+        tabList = new net.openhypixel.core.scoreboard.TabListService(plugin, config.realPlayerPrefix, fakeTab);
         core.tabList = tabList;
         register(plugin, tabList);
         tabList.start();

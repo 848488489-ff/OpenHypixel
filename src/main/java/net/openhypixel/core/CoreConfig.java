@@ -49,6 +49,8 @@ public final class CoreConfig {
     public final List<String> disabledMaps = new ArrayList<String>();
     public int backgroundGames = 0;
     public final List<GameType> backgroundTypes = new ArrayList<>();
+    /** Game types hidden from the lobby menus and rejected by queue: this server does not provide them. */
+    public final List<GameType> hiddenGames = new ArrayList<>();
     public boolean botFill = true;
     public double fillMinSeconds = 20, fillMaxSeconds = 60, fillSpeed = 1.0;
     public double cheaterPercent = 0;
@@ -139,6 +141,11 @@ public final class CoreConfig {
             backgroundTypes.add(GameType.BEDWARS_SOLO);
             backgroundTypes.add(GameType.SKYWARS_SOLO_NORMAL);
         }
+        hiddenGames.clear();
+        for (String s : c.getStringList("hidden-games")) {
+            GameType t = GameType.byId(s);
+            if (t != null && !hiddenGames.contains(t)) hiddenGames.add(t);
+        }
         botFill = c.getBoolean("bot-fill.enabled", botFill);
         fillMinSeconds = Math.max(1, c.getDouble("bot-fill.min-seconds", fillMinSeconds));
         fillMaxSeconds = Math.max(fillMinSeconds, c.getDouble("bot-fill.max-seconds", fillMaxSeconds));
@@ -161,6 +168,11 @@ public final class CoreConfig {
         matchRealPlayers = c.getBoolean("match-real-players", matchRealPlayers);
         simulatedPing = Math.max(0, Math.min(1000, c.getInt("simulated-ping", simulatedPing)));
         CoreUtil.simulatedPingMs = simulatedPing;
+    }
+
+    /** True when this game type is hidden (not provided by this server). */
+    public boolean isHidden(GameType type) {
+        return type != null && hiddenGames.contains(type);
     }
 
     /** Persist the fake date (used by /openhypixel date). */

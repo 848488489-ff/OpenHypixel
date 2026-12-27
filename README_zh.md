@@ -1,4 +1,4 @@
-# OpenHypixel 1.1.3
+# OpenHypixel
 
 [English](README.md) | **简体中文**
 
@@ -290,7 +290,7 @@ anticheat:
 
 ```yaml
 branding:
-  server-name: "Hypixel.Today"
+  server-name: "MyServer"
   server-address: "www.fakehypixel.net"
   store-address: "store.fakehypixel.net"
 ```

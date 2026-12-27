@@ -87,7 +87,11 @@ public final class DuelBrain extends GameBrain {
     protected void think() {
         pollState();
         configure();
-        if (g.state != GameState.PLAYING || g.paused) { if (ctx.combat.engaged()) ctx.combat.disengage(); return; }
+        if (g.state != GameState.PLAYING || g.paused) {
+            if (ctx.combat.engaged()) ctx.combat.disengage();
+            if (ctx.tick % 200 == 0) ctx.chat.lobbyIdle(); // occasional chat while waiting for an opponent
+            return;
+        }
         Player opp = g.opponent(ctx.player);
         if (opp == null || !opp.isOnline() || opp.getWorld() != ctx.player.getWorld()) return;
         if (g.type == GameType.DUELS_PARKOUR) {
